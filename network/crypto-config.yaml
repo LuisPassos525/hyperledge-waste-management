@@ -1,0 +1,46 @@
+# Configuração de Criptografia para Hyperledger Fabric
+# Define as organizações e peers da rede
+
+OrdererOrgs:
+  # Organizações de Ordenadores (uma é suficiente para MVP)
+  - Name: Orderer
+    Domain: orderer.example.com
+    # Orderers: número de nós ordenadores
+    Specs:
+      - Hostname: orderer
+        CommonName: orderer.example.com
+
+PeerOrgs:
+  # Organização 1: IFBA (Instituto Federal da Bahia)
+  - Name: IFBA
+    Domain: ifba.example.com
+    # Número de Certificados de Autoridade (CA)
+    CA:
+      Hostname: ca
+    # Número de peers nesta organização
+    Specs:
+      # Peer 1: Peer de Validação
+      - Hostname: peer0
+        CommonName: peer0.ifba.example.com
+      # Peer 2: Peer para Redundância (opcional para MVP)
+      - Hostname: peer1
+        CommonName: peer1.ifba.example.com
+    Users:
+      # Usuário Admin
+      - Name: Admin
+      # Usuário para testes
+      - Name: User1
+
+  # Organização 2: Centro de Reciclagem
+  - Name: RecyclingCenter
+    Domain: recycling.example.com
+    CA:
+      Hostname: ca
+    Specs:
+      - Hostname: peer0
+        CommonName: peer0.recycling.example.com
+      - Hostname: peer1
+        CommonName: peer1.recycling.example.com
+    Users:
+      - Name: Admin
+      - Name: User1

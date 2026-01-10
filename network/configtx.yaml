@@ -1,0 +1,137 @@
+# Configuração do Canal e do Orderer para Hyperledger Fabric
+Organizations:
+  # Organização: OrdererOrg (responsável pelos orderers)
+  - &OrdererOrg
+    Name: OrdererOrg
+    ID: OrdererMSP
+    MSPDir: crypto-config/ordererOrganizations/orderer.example.com/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrdererMSP.member')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrdererMSP.member')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrdererMSP.admin')"
+
+  # Organização: IFBA
+  - &IFBA
+    Name: IFBA
+    ID: IFBAMSP
+    MSPDir: crypto-config/peerOrganizations/ifba.example.com/msp
+    AnchorPeers:
+      - Host: peer0.ifba.example.com
+        Port: 7051
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('IFBAMSP.admin', 'IFBAMSP.peer', 'IFBAMSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('IFBAMSP.admin', 'IFBAMSP.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('IFBAMSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('IFBAMSP.peer')"
+
+  # Organização: RecyclingCenter
+  - &RecyclingCenter
+    Name: RecyclingCenter
+    ID: RecyclingCenterMSP
+    MSPDir: crypto-config/peerOrganizations/recycling.example.com/msp
+    AnchorPeers:
+      - Host: peer0.recycling.example.com
+        Port: 7051
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('RecyclingCenterMSP.admin', 'RecyclingCenterMSP.peer', 'RecyclingCenterMSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('RecyclingCenterMSP.admin', 'RecyclingCenterMSP.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('RecyclingCenterMSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('RecyclingCenterMSP.peer')"
+
+Orderer: &OrdererDefaults
+  OrdererType: etcdraft  # Consensus: etcdraft (recomendado para MVP)
+  # Endereços dos orderers
+  Addresses:
+    - orderer.example.com:7050
+  # Batch settings (quantos transactions em cada bloco)
+  BatchTimeout: 2s
+  BatchSize:
+    MaxMessageCount: 500
+    AbsoluteMaxBytes: 10485760  # 10MB
+    PreferredMaxBytes: 2097152   # 2MB
+  # Políticas padrão
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    BlockValidation:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+
+# Definição dos canais
+Channel: &ChannelDefaults
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+    Endorsement:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Endorsement"
+
+Profiles:
+  # Perfil para gerar o bloco gênesis do orderer
+  GenesisSingleOrderer:
+    <<: *ChannelDefaults
+    Orderer:
+      <<: *OrdererDefaults
+      Organizations:
+        - *OrdererOrg
+    Consortiums:
+      SampleConsortium:
+        Organizations:
+          - *IFBA
+          - *RecyclingCenter
+
+  # Perfil do Canal de Reciclagem (onde será instalado o chaincode)
+  RecyclingChannel:
+    Consortium: SampleConsortium
+    <<: *ChannelDefaults
+    Application:
+      <<: *ChannelDefaults
+      Organizations:
+        - *IFBA
+        - *RecyclingCenter
+      Capabilities:
+        <<: &ApplicationCapabilities
+          V2_0: true
+    Orderer:
+      <<: *OrdererDefaults
+      Organizations:
+        - *OrdererOrg
+      Capabilities:
+        <<: &OrdererCapabilities
+          V2_4: true
+    Capabilities:
+      <<: &ChannelCapabilities
+        V2_0: true
